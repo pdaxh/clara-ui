@@ -8,12 +8,11 @@ type ChatMessage = {
 };
 
 function App() {
-  const [messages, setMessages] = useState<ChatMessage[]>([
-    {
-      role: "assistant",
-      text: "Hej! I'm Clara. What subject do you want to study today?",
-    },
-  ]);
+  const greetingMessage: ChatMessage = {
+    role: "assistant",
+    text: "Hej! I'm Clara. What subject do you want to study today?",
+  };
+  const [messages, setMessages] = useState<ChatMessage[]>([greetingMessage]);
   const [input, setInput] = useState("");
   const [sessionId, setSessionId] = useState<string | null>(null);
   const [isSending, setIsSending] = useState(false);
@@ -42,6 +41,40 @@ function App() {
       };
       return updated;
     });
+  };
+
+  const handleClear = () => {
+    setMessages([greetingMessage]);
+    setError(null);
+  };
+
+  const handleNewPlan = () => {
+    setInput("Create a study plan for [subject], grade [x], exam in [weeks].");
+  };
+
+  const handleAdd = () => {
+    setInput((current) =>
+      current.trim().length > 0
+        ? `${current} + add details`
+        : "Add details: [topic], [goal], [deadline]"
+    );
+  };
+
+  const handleExport = () => {
+    const exportPayload = {
+      sessionId,
+      messages,
+      exportedAt: new Date().toISOString(),
+    };
+    const blob = new Blob([JSON.stringify(exportPayload, null, 2)], {
+      type: "application/json",
+    });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = "clara-chat-export.json";
+    link.click();
+    URL.revokeObjectURL(url);
   };
 
   const handleSend = async () => {
@@ -97,17 +130,37 @@ function App() {
         </div>
       </header>
 
-      <main className="chat">
-        {messages.map((message, index) => (
-          <div
-            key={`${message.role}-${index}`}
-            className={`chat__message chat__message--${message.role}`}
-          >
-            <span className="chat__role">{message.role}</span>
-            <p className="chat__text">{message.text || "…"}</p>
-          </div>
-        ))}
-      </main>
+      <section className="workspace">
+        <aside className="panel panel--left">
+          <h2>Side Panel</h2>
+          <p>Subjects, goals, and progress.</p>
+        </aside>
+
+        <main className="chat">
+          {messages.map((message, index) => (
+            <div
+              key={`${message.role}-${index}`}
+              className={`chat__message chat__message--${message.role}`}
+            >
+              <span className="chat__role">{message.role}</span>
+              <p className="chat__text">{message.text || "…"}</p>
+            </div>
+          ))}
+        </main>
+
+        <aside className="panel panel--right">
+          <h2>Action Buttons</h2>
+          <button className="panel__button" type="button" onClick={handleClear}>
+            Clear
+          </button>
+          <button className="panel__button" type="button" onClick={handleNewPlan}>
+            New Plan
+          </button>
+          <button className="panel__button" type="button" onClick={handleExport}>
+            Export
+          </button>
+        </aside>
+      </section>
 
       <footer className="composer">
         {error && <div className="composer__error">{error}</div>}
@@ -124,7 +177,15 @@ function App() {
             }}
           />
           <button
+            className="composer__button composer__button--secondary"
+            type="button"
+            onClick={handleAdd}
+          >
+            Add
+          </button>
+          <button
             className="composer__button"
+            type="button"
             onClick={handleSend}
             disabled={!canSend}
           >

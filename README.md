@@ -37,7 +37,7 @@ Clara UI is a React-based single-page application that provides a clean, student
 ┌─────────────────┐
 │  Clara UI       │
 │  (React SPA)    │
-│  Port: 3000     │
+│  Port: 5173     │
 └────────┬────────┘
          │ REST API
          ▼
@@ -61,6 +61,10 @@ Clara UI is a React-based single-page application that provides a clean, student
 # Install dependencies
 npm install
 
+# Start Clara backend (separate terminal)
+# cd ../clara
+# uv run adk web . --host 0.0.0.0 --port 6060
+
 # Start development server
 npm run dev
 
@@ -69,11 +73,17 @@ npm run dev
 
 ### Environment Variables
 
-Create a `.env` file:
+Create a `.env` file (or `.env.local`) if you want to override defaults:
 
 ```bash
 VITE_CLARA_API_URL=http://localhost:6060
+VITE_CLARA_APP_NAME=agents
+VITE_CLARA_USER_ID=user
 VITE_APP_LANGUAGE=en  # or 'sv' for Swedish
+
+```
+
+By default, the dev server proxies `/adk/*` to `http://localhost:6060` to avoid CORS.
 ```
 
 ### Build for Production
@@ -138,26 +148,20 @@ clara-ui/
 
 ## API Integration
 
-Clara UI communicates with the Clara backend via REST API:
+Clara UI communicates directly with the ADK backend (SSE streaming):
 
 ### Endpoints
 
-```typescript
-// Start a study session
-POST /api/sessions
-Body: { subject: string, grade: number, language: string }
+```text
+# Create a session
+POST /apps/{app_name}/users/{user_id}/sessions
 
-// Send message to Clara
-POST /api/chat
-Body: { sessionId: string, message: string }
-
-// Get study plan
-GET /api/sessions/:sessionId/plan
-
-// Submit quiz answer
-POST /api/quiz/answer
-Body: { sessionId: string, questionId: string, answer: string }
+# Stream a response
+POST /run_sse
+Body: { appName, userId, sessionId, newMessage: { role, parts }, streaming: true }
 ```
+
+In development, these calls are proxied via `/adk`.
 
 ## UI Components
 
